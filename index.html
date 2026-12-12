@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brick9 Coffee — POS System</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --brown-950:#1a0d06; --brown-900:#2C1810; --brown-800:#3d2112;
+    --brown-700:#5C3317; --brown-600:#7a4520; --brown-500:#8B5A2B;
+    --brown-400:#a87040; --brown-300:#C49A6C; --brown-200:#dbc09a;
+    --brown-100:#F5E6D3; --brown-50:#FDF8F2; --cream:#FEFCF8;
+    --gold:#D4A853; --gold-dark:#b8903e;
+  }
+  body { font-family:'DM Sans',sans-serif; background:var(--brown-950); color:var(--brown-900); min-height:100vh; display:flex; flex-direction:column; }
+
+  /* HEADER */
+  header { background:var(--brown-900); padding:0 20px; display:flex; justify-content:space-between; align-items:center; height:58px; border-bottom:1px solid var(--brown-800); position:sticky; top:0; z-index:100; }
+  .logo { font-family:'Playfair Display',serif; font-size:20px; color:var(--gold); letter-spacing:2px; line-height:1; }
+  .logo small { display:block; font-family:'DM Sans',sans-serif; font-size:9px; letter-spacing:4px; color:var(--brown-300); font-weight:500; margin-top:2px; }
+  nav { display:flex; gap:4px; }
+  .nav-btn { padding:6px 13px; border:1px solid var(--brown-700); border-radius:30px; background:transparent; color:var(--brown-300); cursor:pointer; font-size:11px; font-family:'DM Sans',sans-serif; font-weight:500; transition:all 0.2s; }
+  .nav-btn:hover { border-color:var(--gold); color:var(--gold); }
+  .nav-btn.active { background:var(--gold); border-color:var(--gold); color:var(--brown-900); font-weight:700; }
+
+  /* MAIN */
+  main { flex:1; background:var(--cream); padding:18px; max-width:1100px; width:100%; margin:0 auto; }
+  .page { display:none; }
+  .page.active { display:block; }
+
+  /* ORDER PAGE */
+  .order-layout { display:grid; grid-template-columns:1fr 300px; gap:18px; align-items:start; }
+  .cat-label { font-size:10px; text-transform:uppercase; letter-spacing:3px; color:var(--brown-400); margin:16px 0 8px; font-weight:600; }
+  .cat-label:first-child { margin-top:0; }
+  .menu-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(115px,1fr)); gap:8px; }
+  .menu-item { background:white; border:1px solid #eedfc8; border-radius:14px; padding:13px 8px; text-align:center; cursor:pointer; transition:all 0.18s; user-select:none; }
+  .menu-item:hover { border-color:var(--gold); transform:translateY(-2px); box-shadow:0 4px 12px rgba(212,168,83,0.2); }
+  .menu-item:active { transform:scale(0.97); }
+  .menu-item.unavailable { opacity:0.35; cursor:not-allowed; pointer-events:none; }
+  .menu-item .icon { font-size:26px; display:block; margin-bottom:7px; }
+  .menu-item .name { font-size:11px; font-weight:600; color:var(--brown-700); line-height:1.3; margin-bottom:3px; }
+  .menu-item .price { font-size:12px; color:var(--gold-dark); font-weight:700; }
+
+  /* CART */
+  .cart-panel { background:white; border:1px solid #eedfc8; border-radius:18px; padding:15px; position:sticky; top:76px; }
+  .cart-title { font-size:13px; font-weight:600; color:var(--brown-900); border-bottom:1px solid var(--brown-100); padding-bottom:9px; margin-bottom:11px; }
+  .cart-empty { text-align:center; color:var(--brown-200); font-size:12px; padding:20px 0; }
+  .cart-empty span { display:block; font-size:26px; margin-bottom:5px; }
+  .cart-item { display:flex; align-items:center; gap:7px; margin-bottom:8px; }
+  .cart-item-name { flex:1; font-size:12px; color:var(--brown-700); font-weight:500; }
+  .cart-item-price { font-size:12px; color:var(--brown-400); min-width:50px; text-align:right; font-weight:500; }
+  .qty-ctrl { display:flex; align-items:center; gap:4px; }
+  .qty-btn { width:21px; height:21px; border-radius:50%; border:1px solid var(--brown-200); background:var(--brown-50); cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; color:var(--brown-600); transition:all 0.15s; }
+  .qty-btn:hover { background:var(--brown-100); }
+  .qty-num { font-size:12px; font-weight:700; min-width:16px; text-align:center; color:var(--brown-900); }
+  .cart-divider { border:none; border-top:1px solid var(--brown-100); margin:10px 0; }
+  .total-row { display:flex; justify-content:space-between; font-size:12px; color:var(--brown-400); margin-bottom:4px; }
+  .total-row.grand { font-size:15px; font-weight:700; color:var(--brown-900); margin-bottom:0; }
+  .note-input { width:100%; border:1px solid #eedfc8; border-radius:10px; padding:8px 11px; font-size:12px; margin:10px 0 9px; resize:none; height:54px; font-family:'DM Sans',sans-serif; color:var(--brown-700); background:var(--brown-50); outline:none; transition:border-color 0.2s; }
+  .note-input:focus { border-color:var(--gold); }
+  .pay-label { font-size:10px; text-transform:uppercase; letter-spacing:2px; color:var(--brown-400); margin-bottom:5px; font-weight:600; }
+  .pay-btns { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:9px; }
+  .pay-btn { padding:8px; border:1.5px solid #eedfc8; border-radius:10px; background:white; cursor:pointer; font-size:12px; font-family:'DM Sans',sans-serif; font-weight:600; color:var(--brown-500); transition:all 0.2s; }
+  .pay-btn:hover { border-color:var(--gold); }
+  .pay-btn.selected { border-color:var(--gold); background:#fff9ef; color:var(--brown-900); }
+  .confirm-btn { width:100%; padding:11px; background:var(--brown-900); color:var(--gold); border:none; border-radius:12px; font-size:13px; font-weight:700; cursor:pointer; font-family:'DM Sans',sans-serif; letter-spacing:1.5px; transition:all 0.2s; }
+  .confirm-btn:hover { background:var(--brown-700); }
+
+  /* PAGE HEADER */
+  .page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .page-header h2 { font-family:'Playfair Display',serif; font-size:20px; color:var(--brown-900); }
+  .filter-btns { display:flex; gap:5px; }
+  .filter-btn { padding:5px 13px; border:1px solid #eedfc8; border-radius:20px; background:white; cursor:pointer; font-size:11px; font-family:'DM Sans',sans-serif; color:var(--brown-400); font-weight:500; transition:all 0.2s; }
+  .filter-btn:hover { border-color:var(--brown-300); }
+  .filter-btn.active { background:var(--brown-900); color:var(--gold); border-color:var(--brown-900); font-weight:600; }
+
+  /* RECORDS */
+  .order-card { background:white; border:1px solid #eedfc8; border-radius:12px; padding:13px 15px; margin-bottom:8px; }
+  .order-card-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; }
+  .order-id { font-weight:700; font-size:13px; color:var(--brown-900); }
+  .order-time { font-size:11px; color:var(--brown-300); }
+  .order-items-text { font-size:12px; color:var(--brown-500); line-height:1.7; margin-bottom:7px; }
+  .order-note-line { font-size:11px; color:var(--brown-400); font-style:italic; background:var(--brown-50); padding:5px 9px; border-radius:6px; margin-bottom:7px; border-left:2px solid var(--gold); }
+  .order-foot { display:flex; justify-content:space-between; align-items:center; }
+  .order-total { font-weight:700; font-size:14px; color:var(--brown-900); }
+  .order-total small { font-size:11px; font-weight:400; color:var(--brown-300); margin-left:4px; }
+  .pay-badge { font-size:10px; font-weight:700; letter-spacing:1px; padding:3px 11px; border-radius:20px; }
+  .pay-badge.cash { background:#e8f5e9; color:#2e7d32; }
+  .pay-badge.aba  { background:#e3f2fd; color:#1565c0; }
+
+  /* DAY GROUP in records */
+  .day-group-header {
+    display:flex; justify-content:space-between; align-items:center;
+    background:var(--brown-900); color:var(--gold);
+    padding:10px 15px; border-radius:10px; margin:14px 0 8px;
+    cursor:pointer; user-select:none;
+  }
+  .day-group-header:first-child { margin-top:0; }
+  .dgh-left { font-size:13px; font-weight:700; letter-spacing:0.3px; }
+  .dgh-right { display:flex; gap:12px; font-size:11px; color:var(--brown-300); }
+  .dgh-right b { color:var(--gold); }
+  .dgh-arrow { font-size:12px; margin-left:8px; transition:transform 0.3s; display:inline-block; }
+  .day-group-body { overflow:hidden; transition:max-height 0.35s ease; }
+
+  /* DAY NOTE BANNER */
+  .day-note-banner {
+    display:flex; align-items:flex-start; gap:10px;
+    background:#fff9ef; border:1px solid #f0dfa0; border-radius:10px;
+    padding:10px 14px; margin-bottom:8px;
+  }
+  .day-note-banner-text { flex:1; font-size:12px; color:var(--brown-600); line-height:1.5; font-style:italic; }
+  .day-note-btn { font-size:11px; padding:4px 11px; border:1px solid #eedfc8; border-radius:7px; background:white; cursor:pointer; color:var(--brown-400); font-family:'DM Sans',sans-serif; white-space:nowrap; transition:all 0.2s; }
+  .day-note-btn:hover { border-color:var(--gold); color:var(--brown-700); }
+
+  /* SUMMARY */
+  .stats-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:12px; }
+  .stat-card { background:white; border:1px solid #eedfc8; border-radius:14px; padding:15px; text-align:center; }
+  .stat-val { font-family:'Playfair Display',serif; font-size:24px; color:var(--brown-900); line-height:1; margin-bottom:5px; }
+  .stat-lab { font-size:10px; text-transform:uppercase; letter-spacing:2px; color:var(--brown-400); font-weight:600; }
+  .stat-sub { font-size:11px; color:var(--brown-300); margin-top:3px; }
+
+  /* DAILY BREAKDOWN TABLE */
+  .day-table-wrap { background:white; border:1px solid #eedfc8; border-radius:14px; overflow:hidden; margin-bottom:14px; }
+  .day-table-title { display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:600; color:var(--brown-900); padding:13px 16px 10px; border-bottom:1px solid var(--brown-100); }
+  .day-table-title span { font-size:11px; font-weight:400; color:var(--brown-300); }
+  .table-scroll { overflow-x:auto; }
+  table.day-table { width:100%; border-collapse:collapse; font-size:12px; min-width:560px; }
+  table.day-table th { background:var(--brown-50); color:var(--brown-400); font-weight:600; font-size:10px; text-transform:uppercase; letter-spacing:1.5px; padding:8px 14px; text-align:left; border-bottom:1px solid var(--brown-100); }
+  table.day-table td { padding:10px 14px; border-bottom:0.5px solid #f5efe6; color:var(--brown-700); vertical-align:middle; }
+  table.day-table tr:last-child td { border-bottom:none; }
+  table.day-table tr:hover td { background:var(--brown-50); }
+  .td-right { text-align:right; font-weight:700; color:var(--brown-900); }
+  .td-cash { color:#2e7d32; font-weight:600; }
+  .td-aba  { color:#1565c0; font-weight:600; }
+  .td-note { max-width:180px; }
+  .td-note-text { font-style:italic; color:var(--brown-300); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:160px; display:block; }
+  .td-note-edit { font-size:10px; padding:2px 8px; border:1px solid #eedfc8; border-radius:5px; background:white; cursor:pointer; color:var(--brown-400); font-family:'DM Sans',sans-serif; }
+  .td-note-edit:hover { border-color:var(--gold); }
+
+  /* TOP ITEMS */
+  .top-items-card { background:white; border:1px solid #eedfc8; border-radius:14px; padding:15px; }
+  .top-items-title { font-size:13px; font-weight:600; color:var(--brown-900); margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--brown-100); }
+  .top-item-row { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:0.5px solid #f5efe6; }
+  .top-item-row:last-child { border-bottom:none; }
+  .top-item-name { flex:1; font-size:13px; color:var(--brown-700); }
+  .top-item-qty { font-size:13px; font-weight:700; color:var(--brown-900); }
+
+  /* MENU EDITOR */
+  .menu-editor-toolbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:13px; }
+  .menu-editor-toolbar h2 { font-family:'Playfair Display',serif; font-size:20px; color:var(--brown-900); }
+  .add-btn { padding:7px 17px; background:var(--brown-900); color:var(--gold); border:none; border-radius:30px; font-size:12px; font-family:'DM Sans',sans-serif; font-weight:600; cursor:pointer; transition:all 0.2s; }
+  .add-btn:hover { background:var(--brown-700); }
+  .editor-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:9px; }
+  .editor-item { background:white; border:1px solid #eedfc8; border-radius:12px; padding:11px 13px; display:flex; align-items:center; gap:11px; }
+  .editor-icon { font-size:22px; flex-shrink:0; }
+  .editor-info { flex:1; min-width:0; }
+  .editor-name { font-size:13px; font-weight:600; color:var(--brown-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .editor-cat { font-size:10px; color:var(--brown-300); margin-top:1px; }
+  .editor-controls { display:flex; flex-direction:column; align-items:flex-end; gap:5px; flex-shrink:0; }
+  .price-field { width:70px; border:1px solid #eedfc8; border-radius:7px; padding:4px 7px; font-size:13px; font-family:'DM Sans',sans-serif; color:var(--brown-700); text-align:center; outline:none; transition:border-color 0.2s; }
+  .price-field:focus { border-color:var(--gold); }
+  .editor-actions { display:flex; align-items:center; gap:5px; }
+  .toggle-switch { width:34px; height:19px; border-radius:10px; border:none; cursor:pointer; position:relative; transition:background 0.3s; flex-shrink:0; }
+  .toggle-switch.on { background:var(--gold); }
+  .toggle-switch.off { background:#d0c4b8; }
+  .toggle-switch::after { content:''; position:absolute; width:15px; height:15px; background:white; border-radius:50%; top:2px; transition:left 0.3s; }
+  .toggle-switch.on::after { left:17px; }
+  .toggle-switch.off::after { left:2px; }
+  .edit-btn { font-size:10px; padding:3px 8px; border:1px solid #eedfc8; border-radius:5px; background:white; cursor:pointer; color:var(--brown-500); font-family:'DM Sans',sans-serif; font-weight:500; transition:all 0.2s; }
+  .edit-btn:hover { border-color:var(--gold); color:var(--brown-700); }
+
+  /* MODALS */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(26,13,6,0.65); z-index:999; align-items:center; justify-content:center; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:white; border-radius:20px; padding:22px; width:310px; box-shadow:0 20px 60px rgba(0,0,0,0.2); }
+  .modal-title { font-family:'Playfair Display',serif; font-size:18px; color:var(--brown-900); margin-bottom:14px; }
+  .field-label { font-size:10px; text-transform:uppercase; letter-spacing:2px; color:var(--brown-400); font-weight:600; margin-bottom:4px; }
+  .field-input { width:100%; border:1px solid #eedfc8; border-radius:10px; padding:8px 11px; font-size:13px; font-family:'DM Sans',sans-serif; margin-bottom:11px; outline:none; color:var(--brown-800); transition:border-color 0.2s; }
+  .field-input:focus { border-color:var(--gold); }
+  select.field-input { cursor:pointer; }
+  textarea.field-input { resize:none; height:90px; }
+  .modal-btns { display:flex; gap:8px; margin-top:4px; }
+  .modal-btn { flex:1; padding:10px; border-radius:10px; font-size:13px; font-family:'DM Sans',sans-serif; font-weight:600; cursor:pointer; transition:all 0.2s; }
+  .modal-btn.cancel { background:var(--brown-50); border:1px solid #eedfc8; color:var(--brown-400); }
+  .modal-btn.cancel:hover { background:var(--brown-100); }
+  .modal-btn.save { background:var(--brown-900); border:none; color:var(--gold); }
+  .modal-btn.save:hover { background:var(--brown-700); }
+
+  /* TOAST */
+  .toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(10px); background:var(--brown-900); color:var(--gold); padding:9px 20px; border-radius:30px; font-size:13px; font-family:'DM Sans',sans-serif; font-weight:600; z-index:9999; opacity:0; transition:all 0.3s; pointer-events:none; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  .empty-state { text-align:center; padding:44px 0; color:var(--brown-200); font-size:13px; }
+  .empty-state span { display:block; font-size:34px; margin-bottom:9px; }
+  ::-webkit-scrollbar { width:5px; }
+  ::-webkit-scrollbar-thumb { background:var(--brown-200); border-radius:10px; }
+
+  @media(max-width:700px){
+    .order-layout{grid-template-columns:1fr;}
+    .stats-grid{grid-template-columns:1fr 1fr;}
+    nav .nav-btn{padding:5px 9px;font-size:10px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">BRICK9 <small>COFFEE</small></div>
+  <nav>
+    <button class="nav-btn active" onclick="showPage('order')">☕ Order</button>
+    <button class="nav-btn" onclick="showPage('records')">📋 Records</button>
+    <button class="nav-btn" onclick="showPage('summary')">📊 Summary</button>
+    <button class="nav-btn" onclick="showPage('menu')">✏️ Menu</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ORDER PAGE -->
+  <div id="page-order" class="page active">
+    <div class="order-layout">
+      <div id="menu-display"></div>
+      <div class="cart-panel">
+        <div class="cart-title">Current Order</div>
+        <div id="cart-body"><div class="cart-empty"><span>☕</span>Tap items to add</div></div>
+        <div id="cart-footer" style="display:none">
+          <hr class="cart-divider">
+          <div class="total-row"><span id="cart-qty-label"></span><span></span></div>
+          <div class="total-row grand"><span>Total</span><span id="cart-total"></span></div>
+          <textarea class="note-input" id="order-note" placeholder="Note: table no., special requests…"></textarea>
+          <div class="pay-label">Payment</div>
+          <div class="pay-btns">
+            <button class="pay-btn selected" id="btn-cash" onclick="selectPay('cash')">💵 Cash</button>
+            <button class="pay-btn" id="btn-aba" onclick="selectPay('aba')">🏦 ABA</button>
+          </div>
+          <button class="confirm-btn" onclick="confirmOrder()">CONFIRM ORDER</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECORDS PAGE -->
+  <div id="page-records" class="page">
+    <div class="page-header">
+      <h2>Order Records</h2>
+      <div class="filter-btns">
+        <button class="filter-btn active" onclick="filterOrders('all',this)">All</button>
+        <button class="filter-btn" onclick="filterOrders('cash',this)">Cash</button>
+        <button class="filter-btn" onclick="filterOrders('aba',this)">ABA</button>
+      </div>
+    </div>
+    <div id="orders-list"></div>
+  </div>
+
+  <!-- SUMMARY PAGE -->
+  <div id="page-summary" class="page">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-val" id="s-orders">0</div><div class="stat-lab">Total Orders</div></div>
+      <div class="stat-card"><div class="stat-val" id="s-qty">0</div><div class="stat-lab">Items Sold</div></div>
+      <div class="stat-card"><div class="stat-val" id="s-revenue">$0.00</div><div class="stat-lab">Total Revenue</div></div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-val" id="s-cash">$0.00</div><div class="stat-lab">Cash Sales</div><div class="stat-sub" id="s-cash-n"></div></div>
+      <div class="stat-card"><div class="stat-val" id="s-aba">$0.00</div><div class="stat-lab">ABA Sales</div><div class="stat-sub" id="s-aba-n"></div></div>
+      <div class="stat-card"><div class="stat-val" id="s-avg">$0.00</div><div class="stat-lab">Avg. Order</div></div>
+    </div>
+    <div class="day-table-wrap">
+      <div class="day-table-title">Daily Breakdown <span>click ✏️ to add a day note</span></div>
+      <div class="table-scroll">
+        <table class="day-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Orders</th>
+              <th>Items</th>
+              <th>Cash</th>
+              <th>ABA</th>
+              <th style="text-align:right">Total</th>
+              <th>Day Note</th>
+            </tr>
+          </thead>
+          <tbody id="day-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="top-items-card">
+      <div class="top-items-title">Top Selling Items (All Time)</div>
+      <div id="top-items"></div>
+    </div>
+  </div>
+
+  <!-- MENU EDITOR -->
+  <div id="page-menu" class="page">
+    <div class="menu-editor-toolbar">
+      <h2>Menu Editor</h2>
+      <button class="add-btn" onclick="openAddModal()">+ Add Item</button>
+    </div>
+    <div class="editor-grid" id="editor-grid"></div>
+  </div>
+
+</main>
+
+<!-- ITEM MODAL -->
+<div class="modal-overlay" id="modal" onclick="handleOverlay(event,'modal')">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Add Menu Item</div>
+    <div class="field-label">Name</div>
+    <input class="field-input" id="m-name" placeholder="e.g. Espresso">
+    <div class="field-label">Category</div>
+    <select class="field-input" id="m-cat">
+      <option>Coffee</option><option>Non-Coffee</option><option>Food</option><option>Other</option>
+    </select>
+    <div class="field-label">Emoji Icon</div>
+    <input class="field-input" id="m-icon" placeholder="e.g. ☕" maxlength="4">
+    <div class="field-label">Price ($)</div>
+    <input class="field-input" id="m-price" type="number" step="0.25" min="0" placeholder="2.50">
+    <div class="modal-btns">
+      <button class="modal-btn cancel" onclick="closeModal('modal')">Cancel</button>
+      <button class="modal-btn save" onclick="saveItemModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- DAY NOTE MODAL -->
+<div class="modal-overlay" id="note-modal" onclick="handleOverlay(event,'note-modal')">
+  <div class="modal">
+    <div class="modal-title" id="note-modal-title">Day Note</div>
+    <div class="field-label">Note for this day</div>
+    <textarea class="field-input" id="note-text" placeholder="e.g. Busy morning, staff meeting, rainy day, special event…"></textarea>
+    <div class="modal-btns">
+      <button class="modal-btn cancel" onclick="closeModal('note-modal')">Cancel</button>
+      <button class="modal-btn save" onclick="saveDayNote()">Save Note</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const S_MENU   = 'brick9_menu_v2';
+const S_ORDERS = 'brick9_orders_v2';
+const S_NOTES  = 'brick9_daynotes_v1';
+
+let menu     = JSON.parse(localStorage.getItem(S_MENU))   || defaultMenu();
+let orders   = JSON.parse(localStorage.getItem(S_ORDERS)) || [];
+let dayNotes = JSON.parse(localStorage.getItem(S_NOTES))  || {};
+
+let cart = {}, payMethod = 'cash', editingId = null, orderFilter = 'all', editingNoteKey = null;
+
+// ── DEFAULT MENU ──────────────────────────────────────────────
+function defaultMenu(){
+  return [
+    {id: 1, name: 'Pour Over', cat: 'Coffee', icon: '☕', price: 2.00, avail: true},
+    {id: 2, name: 'Ice Cappuccino', cat: 'Coffee', icon: '☕', price: 2.25, avail: true},
+    {id: 3, name: 'Ice Latte', cat: 'Coffee', icon: '☕', price: 2.25, avail: true},
+    {id: 4, name: 'Americano', cat: 'Coffee', icon: '☕', price: 2.00, avail: true},
+    {id: 5, name: 'Honey Lime Coffee', cat: 'Coffee', icon: '🍯☕', price: 2.00, avail: true},
+    {id: 6, name: 'Cafe Mocha', cat: 'Coffee', icon: '☕🍫', price: 2.50, avail: true},
+    {id: 7, name: 'Matcha Latte', cat: 'Non-Coffee', icon: '🍃', price: 2.25, avail: true},
+    {id: 8, name: 'Choco Late', cat: 'Non-Coffee', icon: '🍫', price: 2.25, avail: true},
+    {id: 9, name: 'Green Tea', cat: 'Non-Coffee', icon: '🍃', price: 2.00, avail: true},
+    {id: 10, name: 'Strawberry Tea', cat: 'Non-Coffee', icon: '🍓🍃', price: 2.50, avail: true},
+    {id: 11, name: 'Strawberry Steam', cat: 'Non-Coffee', icon: '🍓', price: 2.50, avail: true},
+    {id: 12, name: 'Honey Tea', cat: 'Non-Coffee', icon: '🍯', price: 2.00, avail: true},
+    {id: 13, name: 'Honey Lime Tea', cat: 'Non-Coffee', icon: '🍯🍃', price: 2.00, avail: true},
+    {id: 14, name: 'Macha Choco', cat: 'Non-Coffee', icon: '🍃🍫', price: 2.50, avail: true},
+    {id: 15, name: 'Milk Coffee', cat: 'Coffee', icon: '☕', price: 2.00, avail: true}
+  ];
+}
+
+// ── DATE HELPERS ──────────────────────────────────────────────
+function todayKey(){ return new Date().toISOString().slice(0,10); }
+
+function formatKey(k){
+  // "2024-04-11" → "Thu, Apr 11 2024"
+  const d = new Date(k+'T00:00:00');
+  return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+}
+
+function toKey(dateStr){
+  // legacy date strings like "Apr 11, 2024"
+  if(!dateStr) return todayKey();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr;
+  const d=new Date(dateStr);
+  return isNaN(d)?dateStr:d.toISOString().slice(0,10);
+}
+
+// ── STORAGE ───────────────────────────────────────────────────
+function saveMenu()     { localStorage.setItem(S_MENU,   JSON.stringify(menu));     }
+function saveOrders()   { localStorage.setItem(S_ORDERS, JSON.stringify(orders));   }
+function saveDayNotes() { localStorage.setItem(S_NOTES,  JSON.stringify(dayNotes)); }
+
+// ── NAVIGATION ────────────────────────────────────────────────
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach((b,i)=>{
+    b.classList.toggle('active',['order','records','summary','menu'][i]===name);
+  });
+  if(name==='records') renderOrders();
+  if(name==='summary') renderSummary();
+  if(name==='menu')    renderEditor();
+}
+
+// ── MENU RENDER ───────────────────────────────────────────────
+function renderMenu(){
+  const cats=[...new Set(menu.map(m=>m.cat))];
+  let html='';
+  cats.forEach(cat=>{
+    html+=`<div class="cat-label">${cat}</div><div class="menu-grid">`;
+    menu.filter(m=>m.cat===cat).forEach(item=>{
+      html+=`<div class="menu-item${item.avail?'':' unavailable'}" onclick="${item.avail?`addToCart(${item.id})`:''}">
+        <span class="icon">${item.icon}</span>
+        <div class="name">${item.name}</div>
+        <div class="price">$${item.price.toFixed(2)}</div>
+      </div>`;
+    });
+    html+=`</div>`;
+  });
+  document.getElementById('menu-display').innerHTML=html;
+}
+
+// ── CART ──────────────────────────────────────────────────────
+function addToCart(id){ cart[id]=(cart[id]||0)+1; renderCart(); }
+function changeQty(id,d){ cart[id]=(cart[id]||0)+d; if(cart[id]<=0) delete cart[id]; renderCart(); }
+
+function renderCart(){
+  const ids=Object.keys(cart);
+  const body=document.getElementById('cart-body');
+  const footer=document.getElementById('cart-footer');
+  if(!ids.length){
+    body.innerHTML='<div class="cart-empty"><span>☕</span>Tap items to add</div>';
+    footer.style.display='none'; return;
+  }
+  let html='',total=0,qty=0;
+  ids.forEach(id=>{
+    const item=menu.find(m=>m.id==id); const q=cart[id]; const sub=item.price*q;
+    total+=sub; qty+=q;
+    html+=`<div class="cart-item">
+      <div class="cart-item-name">${item.icon} ${item.name}</div>
+      <div class="qty-ctrl">
+        <button class="qty-btn" onclick="changeQty(${id},-1)">−</button>
+        <span class="qty-num">${q}</span>
+        <button class="qty-btn" onclick="changeQty(${id},+1)">+</button>
+      </div>
+      <div class="cart-item-price">$${sub.toFixed(2)}</div>
+    </div>`;
+  });
+  body.innerHTML=html;
+  footer.style.display='block';
+  document.getElementById('cart-qty-label').textContent=`${qty} item${qty!==1?'s':''}`;
+  document.getElementById('cart-total').textContent=`$${total.toFixed(2)}`;
+}
+
+function selectPay(m){
+  payMethod=m;
+  document.getElementById('btn-cash').className='pay-btn'+(m==='cash'?' selected':'');
+  document.getElementById('btn-aba').className='pay-btn'+(m==='aba'?' selected':'');
+}
+
+function confirmOrder(){
+  const ids=Object.keys(cart); if(!ids.length) return;
+  let total=0,qty=0,items=[];
+  ids.forEach(id=>{
+    const item=menu.find(m=>m.id==id); const q=cart[id];
+    total+=item.price*q; qty+=q;
+    items.push({name:item.name,icon:item.icon,qty:q,price:item.price,sub:item.price*q});
+  });
+  const now=new Date();
+  const dk=now.toISOString().slice(0,10);
+  const order={
+    id:'#'+String(orders.length+1).padStart(3,'0'),
+    dateKey:dk,
+    date:now.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),
+    time:now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}),
+    items, total, qty, pay:payMethod,
+    note:document.getElementById('order-note').value.trim()
+  };
+  orders.unshift(order);
+  saveOrders();
+  cart={};
+  document.getElementById('order-note').value='';
+  renderCart();
+  toast(`Order ${order.id} confirmed! 🎉`);
+}
+
+// ── RECORDS ───────────────────────────────────────────────────
+function renderOrders(){
+  const list=document.getElementById('orders-list');
+  const filtered=orderFilter==='all'?orders:orders.filter(o=>o.pay===orderFilter);
+  if(!filtered.length){ list.innerHTML='<div class="empty-state"><span>📋</span>No orders yet</div>'; return; }
+
+  // Group by date key
+  const groups={};
+  filtered.forEach(o=>{
+    const k=o.dateKey||toKey(o.date);
+    if(!groups[k]) groups[k]=[];
+    groups[k].push(o);
+  });
+
+  const days=Object.keys(groups).sort((a,b)=>b.localeCompare(a));
+  let html='';
+
+  days.forEach((dk,idx)=>{
+    const dayOrders=groups[dk];
+    const dayTotal=dayOrders.reduce((s,o)=>s+o.total,0);
+    const dayQty=dayOrders.reduce((s,o)=>s+o.qty,0);
+    const note=dayNotes[dk]||'';
+    const gid='dg'+dk.replace(/-/g,'');
+    const isFirst=idx===0;
+
+    html+=`
+    <div class="day-group-header" onclick="toggleGroup('${gid}','${gid}arr')">
+      <div class="dgh-left">📅 ${formatKey(dk)}</div>
+      <div class="dgh-right">
+        <span><b>${dayOrders.length}</b> orders</span>
+        <span><b>${dayQty}</b> items</span>
+        <span><b>$${dayTotal.toFixed(2)}</b></span>
+        <span class="dgh-arrow" id="${gid}arr">${isFirst?'▲':'▼'}</span>
+      </div>
+    </div>
+    <div class="day-group-body" id="${gid}" style="max-height:${isFirst?'4000px':'0px'}">
+      <div class="day-note-banner">
+        <span style="font-size:16px">📝</span>
+        <div class="day-note-banner-text">${note||'<span style="color:var(--brown-200)">No note for this day yet.</span>'}</div>
+        <button class="day-note-btn" onclick="openNoteModal('${dk}')">Edit note</button>
+      </div>`;
+
+    dayOrders.forEach(o=>{
+      html+=`<div class="order-card">
+        <div class="order-card-head">
+          <span class="order-id">${o.id}</span>
+          <span class="order-time">${o.time}</span>
+        </div>
+        <div class="order-items-text">${o.items.map(i=>`${i.icon} ${i.name} ×${i.qty} — $${i.sub.toFixed(2)}`).join('<br>')}</div>
+        ${o.note?`<div class="order-note-line">📝 ${o.note}</div>`:''}
+        <div class="order-foot">
+          <span class="order-total">$${o.total.toFixed(2)}<small>(${o.qty} items)</small></span>
+          <span class="pay-badge ${o.pay}">${o.pay.toUpperCase()}</span>
+        </div>
+      </div>`;
+    });
+
+    html+=`</div>`;
+  });
+
+  list.innerHTML=html;
+}
+
+function toggleGroup(gid, arrid){
+  const el=document.getElementById(gid);
+  const arr=document.getElementById(arrid);
+  if(!el) return;
+  const isOpen=el.style.maxHeight!=='0px';
+  el.style.maxHeight=isOpen?'0px':'4000px';
+  if(arr) arr.textContent=isOpen?'▼':'▲';
+}
+
+function filterOrders(f,btn){
+  orderFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderOrders();
+}
+
+// ── DAY NOTE ──────────────────────────────────────────────────
+function openNoteModal(dk){
+  editingNoteKey=dk;
+  document.getElementById('note-modal-title').textContent='📝 Note — '+formatKey(dk);
+  document.getElementById('note-text').value=dayNotes[dk]||'';
+  document.getElementById('note-modal').classList.add('open');
+}
+
+function saveDayNote(){
+  const text=document.getElementById('note-text').value.trim();
+  if(text) dayNotes[editingNoteKey]=text;
+  else delete dayNotes[editingNoteKey];
+  saveDayNotes();
+  closeModal('note-modal');
+  // refresh wherever is active
+  const active=[...document.querySelectorAll('.page.active')][0];
+  if(active&&active.id==='page-records') renderOrders();
+  if(active&&active.id==='page-summary') renderSummary();
+  toast('Day note saved!');
+}
+
+// ── SUMMARY ───────────────────────────────────────────────────
+function renderSummary(){
+  let total=0,qty=0,cashTotal=0,cashCount=0,abaTotal=0,abaCount=0;
+  const itemMap={};
+
+  orders.forEach(o=>{
+    total+=o.total; qty+=o.qty;
+    if(o.pay==='cash'){cashTotal+=o.total;cashCount++;}
+    else{abaTotal+=o.total;abaCount++;}
+    o.items.forEach(i=>{
+      if(!itemMap[i.name]) itemMap[i.name]={qty:0,icon:i.icon};
+      itemMap[i.name].qty+=i.qty;
+    });
+  });
+
+  document.getElementById('s-orders').textContent=orders.length;
+  document.getElementById('s-qty').textContent=qty;
+  document.getElementById('s-revenue').textContent=`$${total.toFixed(2)}`;
+  document.getElementById('s-cash').textContent=`$${cashTotal.toFixed(2)}`;
+  document.getElementById('s-cash-n').textContent=`${cashCount} orders`;
+  document.getElementById('s-aba').textContent=`$${abaTotal.toFixed(2)}`;
+  document.getElementById('s-aba-n').textContent=`${abaCount} orders`;
+  document.getElementById('s-avg').textContent=orders.length?`$${(total/orders.length).toFixed(2)}`:'$0.00';
+
+  // Build day map
+  const dayMap={};
+  orders.forEach(o=>{
+    const dk=o.dateKey||toKey(o.date);
+    if(!dayMap[dk]) dayMap[dk]={orders:0,qty:0,cash:0,aba:0,total:0};
+    dayMap[dk].orders++;
+    dayMap[dk].qty+=o.qty;
+    dayMap[dk].total+=o.total;
+    if(o.pay==='cash') dayMap[dk].cash+=o.total;
+    else dayMap[dk].aba+=o.total;
+  });
+
+  const days=Object.keys(dayMap).sort((a,b)=>b.localeCompare(a));
+  const tbody=document.getElementById('day-table-body');
+
+  if(!days.length){
+    tbody.innerHTML=`<tr><td colspan="7" style="text-align:center;color:var(--brown-200);padding:20px;">No data yet</td></tr>`;
+  } else {
+    tbody.innerHTML=days.map(dk=>{
+      const d=dayMap[dk];
+      const note=dayNotes[dk]||'';
+      return `<tr>
+        <td style="font-weight:600;white-space:nowrap;color:var(--brown-900)">${formatKey(dk)}</td>
+        <td>${d.orders}</td>
+        <td>${d.qty}</td>
+        <td class="td-cash">${d.cash>0?'$'+d.cash.toFixed(2):'—'}</td>
+        <td class="td-aba">${d.aba>0?'$'+d.aba.toFixed(2):'—'}</td>
+        <td class="td-right">$${d.total.toFixed(2)}</td>
+        <td class="td-note">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="td-note-text" title="${note}">${note||'—'}</span>
+            <button class="td-note-edit" onclick="openNoteModal('${dk}')">✏️</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Top items
+  const sorted=Object.entries(itemMap).sort((a,b)=>b[1].qty-a[1].qty).slice(0,6);
+  document.getElementById('top-items').innerHTML=sorted.length
+    ?sorted.map(([name,d])=>`
+      <div class="top-item-row">
+        <span style="font-size:18px">${d.icon}</span>
+        <span class="top-item-name">${name}</span>
+        <span class="top-item-qty">${d.qty} sold</span>
+      </div>`).join('')
+    :'<div style="font-size:12px;color:#d0c4b8;padding:10px 0">No sales data yet</div>';
+}
+
+// ── MENU EDITOR ───────────────────────────────────────────────
+function renderEditor(){
+  document.getElementById('editor-grid').innerHTML=menu.map(item=>`
+    <div class="editor-item">
+      <div class="editor-icon">${item.icon}</div>
+      <div class="editor-info">
+        <div class="editor-name">${item.name}</div>
+        <div class="editor-cat">${item.cat}</div>
+      </div>
+      <div class="editor-controls">
+        <div style="display:flex;align-items:center;gap:4px">
+          <span style="font-size:11px;color:#c49a6c">$</span>
+          <input class="price-field" type="number" step="0.25" min="0" value="${item.price.toFixed(2)}" onchange="updatePrice(${item.id},this.value)">
+        </div>
+        <div class="editor-actions">
+          <button class="toggle-switch ${item.avail?'on':'off'}" onclick="toggleAvail(${item.id})"></button>
+          <button class="edit-btn" onclick="openEditModal(${item.id})">Edit</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updatePrice(id,val){
+  const item=menu.find(m=>m.id===id);
+  if(item){item.price=parseFloat(val)||0; saveMenu(); renderMenu();}
+}
+function toggleAvail(id){
+  const item=menu.find(m=>m.id===id);
+  if(item){item.avail=!item.avail; saveMenu(); renderMenu(); renderEditor();}
+}
+
+// ── ITEM MODAL ────────────────────────────────────────────────
+function openAddModal(){
+  editingId=null;
+  document.getElementById('modal-title').textContent='Add Menu Item';
+  document.getElementById('m-name').value='';
+  document.getElementById('m-icon').value='☕';
+  document.getElementById('m-price').value='';
+  document.getElementById('m-cat').value='Coffee';
+  document.getElementById('modal').classList.add('open');
+}
+function openEditModal(id){
+  editingId=id;
+  const item=menu.find(m=>m.id===id);
+  document.getElementById('modal-title').textContent='Edit Item';
+  document.getElementById('m-name').value=item.name;
+  document.getElementById('m-icon').value=item.icon;
+  document.getElementById('m-price').value=item.price.toFixed(2);
+  document.getElementById('m-cat').value=item.cat;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function handleOverlay(e,id){ if(e.target===document.getElementById(id)) closeModal(id); }
+
+function saveItemModal(){
+  const name=document.getElementById('m-name').value.trim();
+  const icon=document.getElementById('m-icon').value.trim()||'☕';
+  const price=parseFloat(document.getElementById('m-price').value)||0;
+  const cat=document.getElementById('m-cat').value;
+  if(!name){alert('Please enter a name.');return;}
+  if(editingId){ Object.assign(menu.find(m=>m.id===editingId),{name,icon,price,cat}); }
+  else { menu.push({id:Date.now(),name,icon,price,cat,avail:true}); }
+  saveMenu(); renderMenu(); renderEditor(); closeModal('modal');
+  toast(editingId?'Item updated!':'Item added!');
+}
+
+// ── TOAST ─────────────────────────────────────────────────────
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+renderMenu();
+</script>
+</body>
+</html>
